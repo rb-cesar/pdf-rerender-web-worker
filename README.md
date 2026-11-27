@@ -1,30 +1,38 @@
-# React + TypeScript + Vite
+# pdf-rerender-web-worker
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Prova de conceito: gerar PDF com `@react-pdf/renderer` dentro de um **Web Worker**, para a interface continuar respondendo enquanto o documento é montado.
 
-Currently, two official plugins are available:
+## O problema
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react/README.md) uses [Babel](https://babeljs.io/) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+O `@react-pdf/renderer` monta o PDF na thread principal. Com documentos grandes, ou quando o PDF precisa ser refeito a cada alteração do usuário, a tela trava enquanto a geração acontece.
 
-## Expanding the ESLint configuration
+## A solução
 
-If you are developing a production application, we recommend updating the configuration to enable type aware lint rules:
+- A geração do PDF roda num Web Worker (`src/worker/pdfWorker.ts`).
+- A comunicação com o worker usa o **Comlink**, então a página chama a função do worker como se fosse uma função assíncrona comum.
+- O worker devolve uma URL de objeto (`blob:`), que é exibida num `iframe`.
+- O hook `useRenderPDF` encapsula a chamada e expõe `url`, `loading` e `error`.
+- A entrada de texto tem *debounce* e o valor passa por `useDeferredValue`, para não disparar uma geração a cada tecla.
+- `src/worker/workerShim.js` adapta o ambiente do worker para a biblioteca (`global` e `window` apontando para `self`) e evita erro do React Refresh do Vite em desenvolvimento.
 
-- Configure the top-level `parserOptions` property like this:
+## Como rodar
 
-```js
-export default {
-  // other rules...
-  parserOptions: {
-    ecmaVersion: 'latest',
-    sourceType: 'module',
-    project: ['./tsconfig.json', './tsconfig.node.json', './tsconfig.app.json'],
-    tsconfigRootDir: __dirname,
-  },
-}
+```bash
+yarn
+yarn dev
 ```
 
-- Replace `plugin:@typescript-eslint/recommended` to `plugin:@typescript-eslint/recommended-type-checked` or `plugin:@typescript-eslint/strict-type-checked`
-- Optionally add `plugin:@typescript-eslint/stylistic-type-checked`
-- Install [eslint-plugin-react](https://github.com/jsx-eslint/eslint-plugin-react) and add `plugin:react/recommended` & `plugin:react/jsx-runtime` to the `extends` list
+Digite um título no campo: o PDF é refeito no worker e aparece ao lado. O botão **Download** baixa o arquivo.
+
+## Limitações
+
+- É um estudo: o documento tem só um título e um texto de exemplo.
+- O botão **Download** ainda gera o PDF na thread principal; só a pré-visualização usa o worker.
+
+## Stack
+
+React 18, TypeScript, Vite (SWC), `@react-pdf/renderer`, Comlink.
+
+## Referência
+
+Baseado no artigo [Creating PDF files without slowing down your app](https://dev.to/simonhessel/creating-pdf-files-without-slowing-down-your-app-a42), de Simon Hessel.
