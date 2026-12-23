@@ -36,3 +36,5 @@ React 18, TypeScript, Vite (SWC), `@react-pdf/renderer`, Comlink.
 ## Referência
 
 Baseado no artigo [Creating PDF files without slowing down your app](https://dev.to/simonhessel/creating-pdf-files-without-slowing-down-your-app-a42), de Simon Hessel.
+
+Segunda linha de teste do Trigger "pull request aberto" do Prumo.
